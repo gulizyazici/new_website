@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VORDYN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- 1. BÖLÜM: Akışkan ışık efekti sadece bu alanda -->
+  <div class="hero-wrapper" id="heroWrapper">
+    <canvas id="fluidCanvas"></canvas>
+
+    <header class="navbar">
+      <a href="#" class="logo">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M2 4L12 21L22 4H17.5L12 13.5L6.5 4H2Z" fill="white"/>
+          <path d="M9 4L12 9L15 4H9Z" fill="white"/>
+        </svg>
+        <span>VORDYN</span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#" class="nav-pill">Use Cases +</a>
+        <a href="#" class="nav-pill">Products</a>
+        <a href="#" class="nav-pill">Prices</a>
+        <a href="#" class="nav-pill">About</a>
+      </nav>
+
+      <a href="#" class="btn-nav-cta">Contact Us</a>
+    </header>
+
+    <main class="hero">
+      <h1>Lorem Ipsum <strong>Dolor Sit<br>Amet Consectetur.</strong></h1>
+      <p>
+        Lorem ipsum dolor sit amet consectetur. Justo tellus enim venenatis condimentum
+        nisi purus. Purus quisque donec vitae condimentum massa. Nulla in sed ut volutpat.
+      </p>
+      <div class="hero-buttons">
+        <a href="#deepfakeSection" class="btn-primary">Try It Now</a>
+        <a href="#" class="btn-outline">Contact Us</a>
+      </div>
+    </main>
+  </div>
+
+  <!-- 2. BÖLÜM: Kaydırınca gelen, yukarıdan "Try It Now" butonuna birleşen dallı yollar -->
+  <section class="deepfake-section" id="deepfakeSection">
+    <canvas id="pathsCanvas"></canvas>
+
+    <div class="deepfake-content">
+      <h2>Deepfake Detection Backed By<br>Forensic Evidence</h2>
+      <p>
+        Cyberette detects AI-generated deceptive images, video, and audio, then shows the
+        forensic evidence behind every result. Investigation, identity, government, and risk teams
+        can understand what was flagged, why it matters, and what to do next.
+      </p>
+      <a href="#" class="deepfake-cta" id="mergeTargetBtn">Try It Now</a>
+    </div>
+  </section>
+
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #161d2b;
+  color: #ffffff;
+  font-family: 'Inter', sans-serif;
+  overflow-x: hidden;
+}
+
+/* 1. BÖLÜM: Sadece burada sıvı hover efekti aktif */
+.hero-wrapper {
+  position: relative;
+  min-height: 100vh;
+  background-color: #161d2b;
+  overflow: hidden;
+}
+
+#fluidCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(52px) contrast(1.15);
+}
+
+.navbar,
+.hero {
+  position: relative;
+  z-index: 1;
+}
+
+/* Üst Menü */
+.navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28px 64px;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: 0.5px;
+}
+
+.nav-links {
+  display: flex;
+  gap: 24px;
+}
+
+.nav-pill {
+  text-decoration: none;
+  color: #e2e8f0;
+  background-color: rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(8px);
+  padding: 8px 22px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 400;
+  transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-pill:hover {
+  background-color: rgba(255, 255, 255, 0.5);
+  transform: translateY(-2px);
+}
+
+.btn-nav-cta {
+  text-decoration: none;
+  color: #ffffff;
+  background-color: #334e9d;
+  padding: 10px 26px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-nav-cta:hover {
+  background-color: #3f60bd;
+  box-shadow: 0 0 28px rgba(51, 78, 157, 0.75);
+  transform: translateY(-2px);
+}
+
+/* Hero Alanı */
+.hero {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 130px 64px 80px;
+}
+
+.hero h1 {
+  font-size: clamp(2.8rem, 5.5vw, 4.75rem);
+  font-weight: 300;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  margin-bottom: 28px;
+}
+
+.hero h1 strong {
+  font-weight: 700;
+}
+
+.hero p {
+  max-width: 560px;
+  color: #cbd5e1;
+  font-size: 1rem;
+  line-height: 1.6;
+  font-weight: 300;
+  margin-bottom: 42px;
+}
+
+.hero-buttons {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+.btn-primary {
+  text-decoration: none;
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(8px);
+  padding: 16px 42px;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 400;
+  transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-primary:hover {
+  background-color: rgba(255, 255, 255, 0.5);
+  transform: translateY(-2px);
+}
+
+.btn-outline {
+  text-decoration: none;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  padding: 16px 42px;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 400;
+  transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-outline:hover {
+  background-color: rgba(51, 78, 157, 0.35);
+  border-color: #ffffff;
+  transform: translateY(-2px);
+}
+
+/* 2. BÖLÜM: Dallı yollar ve "Try It Now" butonu (Hover ışık efekti yok) */
+.deepfake-section {
+  position: relative;
+  min-height: 100vh;
+  background-color: #141c2b;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 120px 32px;
+}
+
+#pathsCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.deepfake-content {
+  position: relative;
+  z-index: 1;
+  max-width: 780px;
+  text-align: center;
+  margin: 0 auto;
+}
+
+.deepfake-content h2 {
+  font-size: clamp(2.2rem, 4.5vw, 3.6rem);
+  font-weight: 400;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  margin-bottom: 24px;
+}
+
+.deepfake-content p {
+  max-width: 600px;
+  margin: 0 auto 38px;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  font-weight: 300;
+  color: #b8c4d9;
+}
+
+.deepfake-cta {
+  display: inline-block;
+  text-decoration: none;
+  background-color: #f1f3f7;
+  color: #334e9d;
+  font-size: 0.92rem;
+  font-weight: 500;
+  padding: 15px 46px;
+  border-radius: 999px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  transition: transform 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.deepfake-cta:hover {
+  background-color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 34px rgba(51, 78, 157, 0.45);
+}
+
+/* Mobil Uyum */
+@media (max-width: 900px) {
+  .navbar {
+    padding: 20px 24px;
+  }
+  .nav-links {
+    display: none;
+  }
+  .hero {
+    padding: 80px 24px;
+  }
+  .deepfake-section {
+    padding: 96px 20px;
+  }
+}
