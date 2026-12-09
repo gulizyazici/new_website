@@ -1,5 +1,7 @@
 /* =========================================================
    1. İLK EKRAN: SIVI AKINTI EFEKTİ (Sadece .hero-wrapper içinde)
+      - Masaüstü: Mouse imlecini takip eder
+      - Mobil (<= 900px): Scroll yaptıkça hızlı ve belirgin şekilde aşağı akar
    ========================================================= */
 const heroWrapper = document.getElementById('heroWrapper');
 const fluidCanvas = document.getElementById('fluidCanvas');
@@ -8,6 +10,10 @@ const fCtx = fluidCanvas.getContext('2d');
 let fWidth = (fluidCanvas.width = heroWrapper.clientWidth);
 let fHeight = (fluidCanvas.height = heroWrapper.clientHeight);
 
+function isMobileViewport() {
+  return window.innerWidth <= 900;
+}
+
 let mouseX = fWidth * 0.55;
 let mouseY = fHeight * 0.45;
 let smoothX = mouseX;
@@ -15,6 +21,7 @@ let smoothY = mouseY;
 let isOverHero = true;
 
 heroWrapper.addEventListener('mousemove', (e) => {
+  if (isMobileViewport()) return;
   const rect = heroWrapper.getBoundingClientRect();
   mouseX = e.clientX - rect.left;
   mouseY = e.clientY - rect.top;
@@ -22,8 +29,32 @@ heroWrapper.addEventListener('mousemove', (e) => {
 });
 
 heroWrapper.addEventListener('mouseleave', () => {
+  if (isMobileViewport()) return;
   isOverHero = false;
 });
+
+// Mobilde scroll ilerlemesine göre kıpraşmayan, net ve hızlı hedef üretir
+function updateMobileScrollTarget() {
+  const rect = heroWrapper.getBoundingClientRect();
+  const scrollable = Math.max(heroWrapper.offsetHeight - window.innerHeight * 0.15, 1);
+  const progress = Math.max(0, Math.min(1, -rect.top / scrollable));
+
+  // Yukarıdan aşağıya doğru güçlü ve pürüzsüz bir akış çizgisi
+  mouseY = fHeight * 0.12 + progress * (fHeight * 0.82);
+  mouseX = fWidth * 0.52 + Math.sin(progress * Math.PI * 1.1) * (fWidth * 0.16);
+}
+
+// Scroll anında gecikmeyi sıfıra yaklaştırmak için doğrudan yaklaştır
+window.addEventListener(
+  'scroll',
+  () => {
+    if (!isMobileViewport()) return;
+    updateMobileScrollTarget();
+    smoothX += (mouseX - smoothX) * 0.55;
+    smoothY += (mouseY - smoothY) * 0.65;
+  },
+  { passive: true }
+);
 
 const pointCount = 28;
 const points = Array.from({ length: pointCount }, (_, i) => ({
@@ -51,8 +82,9 @@ function drawFluidRibbon(offsetPhase, thickness, alpha, colorRgb) {
     const nx = -dy / len;
     const ny = dx / len;
 
-    const wave = Math.sin(p.phase + offsetPhase) * (18 * progress + 6);
-    const halfWidth = thickness * Math.pow(progress, 0.75) + wave * 0.35;
+    // Kenarlarda kırılma olmaması için sabit, yumuşak dalga
+    const wave = Math.sin(p.phase + offsetPhase) * (12 * progress + 3);
+    const halfWidth = thickness * Math.pow(progress, 0.72) + wave * 0.25;
 
     const cx = p.x + nx * wave;
     const cy = p.y + ny * wave;
@@ -104,27 +136,40 @@ function animateFluid() {
   fTime += 0.035;
   fCtx.clearRect(0, 0, fWidth, fHeight);
 
-  if (isOverHero) {
+  if (isMobileViewport()) {
+    updateMobileScrollTarget();
+    // Hızlı tepki ve akıcı takip
+    smoothX += (mouseX - smoothX) * 0.28;
+    smoothY += (mouseY - smoothY) * 0.34;
+  } else if (isOverHero) {
     smoothX += (mouseX - smoothX) * 0.08;
     smoothY += (mouseY - smoothY) * 0.08;
   }
 
+  const chainFollow = isMobileViewport() ? 0.45 : 0.24;
+
   points[0].x = smoothX;
   points[0].y = smoothY;
-  points[0].phase = fTime * 1.4;
+  points[0].phase = fTime * 1.2;
 
   for (let i = 1; i < points.length; i++) {
     const prev = points[i - 1];
     const curr = points[i];
-    const driftY = Math.sin(fTime + i * 0.45) * 1.4;
-    curr.x += (prev.x - curr.x) * 0.24;
-    curr.y += (prev.y + driftY - curr.y) * 0.24;
-    curr.phase = fTime * 1.4 + i * 0.35;
+    curr.x += (prev.x - curr.x) * chainFollow;
+    curr.y += (prev.y - curr.y) * chainFollow;
+    curr.phase = fTime * 1.2 + i * 0.32;
   }
 
   fCtx.globalCompositeOperation = 'screen';
-  drawFluidRibbon(0, 145, 0.26, '51, 78, 157');
-  drawFluidRibbon(2.1, 95, 0.34, '72, 104, 198');
+
+  if (isMobileViewport()) {
+    // Mobilde belirgin, doygun ve net görünür ışık akışı
+    drawFluidRibbon(0, 175, 0.46, '51, 78, 157');
+    drawFluidRibbon(2.1, 125, 0.58, '86, 122, 224');
+  } else {
+    drawFluidRibbon(0, 145, 0.26, '51, 78, 157');
+    drawFluidRibbon(2.1, 95, 0.34, '72, 104, 198');
+  }
 
   requestAnimationFrame(animateFluid);
 }
