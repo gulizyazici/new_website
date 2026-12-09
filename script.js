@@ -1,5 +1,5 @@
 /* =========================================================
-   1. ÜST BÖLÜM: SIVI AKINTI EFEKTİ (Sadece .hero-wrapper içinde)
+   1. İLK EKRAN: SIVI AKINTI EFEKTİ (Sadece .hero-wrapper içinde)
    ========================================================= */
 const heroWrapper = document.getElementById('heroWrapper');
 const fluidCanvas = document.getElementById('fluidCanvas');
@@ -133,30 +133,19 @@ animateFluid();
 
 
 /* =========================================================
-   2. ALT BÖLÜM: YUKARIDAN GELİP "TRY IT NOW" BUTONUNDA BİRLEŞEN
-      YOLLAR VE DAĞINIK / SÜREKLİ AKAN IŞIK HUZMELERİ
+   2. İKİNCİ SAYFA: YUKARIDAN GELİP TRY IT NOW BUTONUNA
+      BİRLEŞEN YOLLAR VE DAĞINIK AKAN IŞIK HUZMELERİ
    ========================================================= */
-const deepfakeSection = document.getElementById('deepfakeSection');
-const mergeTargetBtn = document.getElementById('mergeTargetBtn');
+const pathsSection = document.getElementById('pathsSection');
 const pathsCanvas = document.getElementById('pathsCanvas');
+const mergeTargetBtn = document.getElementById('mergeTargetBtn');
 const pCtx = pathsCanvas.getContext('2d');
 
-let pWidth = (pathsCanvas.width = deepfakeSection.clientWidth);
-let pHeight = (pathsCanvas.height = deepfakeSection.clientHeight);
+let pWidth = (pathsCanvas.width = pathsSection.clientWidth);
+let pHeight = (pathsCanvas.height = pathsSection.clientHeight);
 
 let branchPaths = [];
-let lightPulses = [];
-
-// "Try It Now" butonunun merkez koordinatını bölüm içinde bulur
-function getButtonTargetPoint() {
-  const sectionRect = deepfakeSection.getBoundingClientRect();
-  const btnRect = mergeTargetBtn.getBoundingClientRect();
-
-  return {
-    x: btnRect.left - sectionRect.left + btnRect.width * 0.5,
-    y: btnRect.top - sectionRect.top + btnRect.height * 0.5
-  };
-}
+let lightBeams = [];
 
 function getCubicPoint(t, p0, p1, p2, p3) {
   const u = 1 - t;
@@ -173,32 +162,33 @@ function getCubicPoint(t, p0, p1, p2, p3) {
 
 function buildBranchPaths() {
   branchPaths = [];
-  const target = getButtonTargetPoint();
 
-  // Yukarıdan çeşitli dallardan gelip "Try It Now" butonuna birleşen 10 yol
-  const branchRatios = [0.03, 0.11, 0.20, 0.29, 0.38, 0.62, 0.71, 0.80, 0.89, 0.97];
+  // Hedef: Try It Now butonunun tam orta noktası
+  const secRect = pathsSection.getBoundingClientRect();
+  const btnRect = mergeTargetBtn.getBoundingClientRect();
 
-  branchRatios.forEach((ratio, idx) => {
-    const startX = pWidth * ratio;
-    const startY = -12;
+  const mergeX = btnRect.left - secRect.left + btnRect.width * 0.5;
+  const mergeY = btnRect.top - secRect.top + btnRect.height * 0.5;
 
-    // Dalların kıvrılarak ortaya ve butona yönelmesini sağlayan kontrol noktaları
-    const pullToCenter1 = (0.5 - ratio) * 0.28;
-    const pullToCenter2 = (0.5 - ratio) * 0.62;
+  // Yukarıdan çeşitli dallardan gelip Try It Now butonuna birleşen yollar
+  const branchConfigs = [
+    { startX: pWidth * 0.03, startY: -15, mid1X: pWidth * 0.14, mid1Y: mergeY * 0.28, mid2X: pWidth * 0.30, mid2Y: mergeY * 0.78 },
+    { startX: pWidth * 0.13, startY: -15, mid1X: pWidth * 0.21, mid1Y: mergeY * 0.34, mid2X: pWidth * 0.35, mid2Y: mergeY * 0.82 },
+    { startX: pWidth * 0.24, startY: -15, mid1X: pWidth * 0.29, mid1Y: mergeY * 0.38, mid2X: pWidth * 0.40, mid2Y: mergeY * 0.86 },
+    { startX: pWidth * 0.35, startY: -15, mid1X: pWidth * 0.37, mid1Y: mergeY * 0.42, mid2X: pWidth * 0.44, mid2Y: mergeY * 0.88 },
+    { startX: pWidth * 0.45, startY: -15, mid1X: pWidth * 0.46, mid1Y: mergeY * 0.45, mid2X: pWidth * 0.48, mid2Y: mergeY * 0.90 },
+    { startX: pWidth * 0.55, startY: -15, mid1X: pWidth * 0.54, mid1Y: mergeY * 0.45, mid2X: pWidth * 0.52, mid2Y: mergeY * 0.90 },
+    { startX: pWidth * 0.65, startY: -15, mid1X: pWidth * 0.63, mid1Y: mergeY * 0.42, mid2X: pWidth * 0.56, mid2Y: mergeY * 0.88 },
+    { startX: pWidth * 0.76, startY: -15, mid1X: pWidth * 0.71, mid1Y: mergeY * 0.38, mid2X: pWidth * 0.60, mid2Y: mergeY * 0.86 },
+    { startX: pWidth * 0.87, startY: -15, mid1X: pWidth * 0.79, mid1Y: mergeY * 0.34, mid2X: pWidth * 0.65, mid2Y: mergeY * 0.82 },
+    { startX: pWidth * 0.97, startY: -15, mid1X: pWidth * 0.86, mid1Y: mergeY * 0.28, mid2X: pWidth * 0.70, mid2Y: mergeY * 0.78 }
+  ];
 
-    const p0 = { x: startX, y: startY };
-    const p1 = {
-      x: startX + pWidth * pullToCenter1,
-      y: target.y * 0.34
-    };
-    const p2 = {
-      x: startX + pWidth * pullToCenter2,
-      y: target.y * 0.74
-    };
-    const p3 = {
-      x: target.x,
-      y: target.y
-    };
+  branchConfigs.forEach((cfg) => {
+    const p0 = { x: cfg.startX, y: cfg.startY };
+    const p1 = { x: cfg.mid1X, y: cfg.mid1Y };
+    const p2 = { x: cfg.mid2X, y: cfg.mid2Y };
+    const p3 = { x: mergeX, y: mergeY };
 
     const samples = [];
     const steps = 140;
@@ -206,36 +196,27 @@ function buildBranchPaths() {
       samples.push(getCubicPoint(i / steps, p0, p1, p2, p3));
     }
 
-    branchPaths.push({
-      p0,
-      p1,
-      p2,
-      p3,
-      samples,
-      opacity: 0.18 + (idx % 3) * 0.05
-    });
+    branchPaths.push({ p0, p1, p2, p3, samples });
   });
 
-  // Işık huzmelerinin dağınık ve zamansız akması için asenkron kuyruklar
-  lightPulses = [];
-  branchPaths.forEach((_, pathIndex) => {
-    const pulseCount = 2 + (pathIndex % 2);
-    for (let k = 0; k < pulseCount; k++) {
-      // Rastgele/dağınık başlangıç fazı ve bekleme süresi (hepsi aynı anda akmaz)
-      const randomPhase = ((pathIndex * 37 + k * 53) % 100) / 100;
-      lightPulses.push({
-        pathIndex,
-        progress: -randomPhase * 1.4,
-        speed: 0.0018 + (((pathIndex * 7 + k * 13) % 9) * 0.00032),
-        length: 0.11 + (((pathIndex * 5 + k * 11) % 6) * 0.022),
-        width: 1.6 + ((pathIndex + k) % 2) * 0.9,
-        gapDelay: 0.15 + (((pathIndex * 19 + k * 29) % 10) * 0.06)
-      });
-    }
+  // Işık huzmeleri: Hepsi aynı anda değil, farklı başlangıç konumlarında, hızlarda ve uzunluklarda dağınık akar
+  lightBeams = [];
+  const staggeredOffsets = [0.08, 0.63, 0.29, 0.84, 0.17, 0.72, 0.41, 0.93, 0.52, 0.12, 0.79, 0.36];
+
+  staggeredOffsets.forEach((startProgress, idx) => {
+    const pathIndex = idx % branchPaths.length;
+    lightBeams.push({
+      pathIndex,
+      progress: startProgress,
+      speed: 0.0018 + ((idx * 7) % 9) * 0.00038,
+      length: 0.10 + ((idx * 5) % 6) * 0.025,
+      lineWidth: idx % 2 === 0 ? 2.2 : 1.7,
+      waitDelay: ((idx * 19) % 45) * 0.01 // Yeniden başlamadan önce farklı bekleme payı
+    });
   });
 }
 
-function drawBranchLines() {
+function drawStaticPaths() {
   pCtx.save();
   branchPaths.forEach((pathObj) => {
     pCtx.beginPath();
@@ -245,25 +226,27 @@ function drawBranchLines() {
       pathObj.p2.x, pathObj.p2.y,
       pathObj.p3.x, pathObj.p3.y
     );
-    pCtx.strokeStyle = `rgba(51, 78, 157, ${pathObj.opacity})`;
+    pCtx.strokeStyle = 'rgba(51, 78, 157, 0.22)';
     pCtx.lineWidth = 1.1;
     pCtx.stroke();
   });
   pCtx.restore();
 }
 
-function drawScatteredLightPulses() {
+function drawLightBeams() {
   pCtx.save();
   pCtx.globalCompositeOperation = 'screen';
 
-  lightPulses.forEach((pulse) => {
-    if (pulse.progress <= 0) return;
+  lightBeams.forEach((beam) => {
+    // Bekleme aralığındaysa henüz çizme (dağınık ritim için)
+    if (beam.progress < 0) return;
 
-    const samples = branchPaths[pulse.pathIndex].samples;
+    const pathObj = branchPaths[beam.pathIndex];
+    const samples = pathObj.samples;
     const total = samples.length - 1;
 
-    const headT = Math.min(1, pulse.progress);
-    const tailT = Math.max(0, pulse.progress - pulse.length);
+    const headT = Math.min(1, beam.progress);
+    const tailT = Math.max(0, headT - beam.length);
 
     const startIdx = Math.floor(tailT * total);
     const endIdx = Math.floor(headT * total);
@@ -273,13 +256,10 @@ function drawScatteredLightPulses() {
     const headPt = samples[endIdx];
     const tailPt = samples[startIdx];
 
-    // Butona yaklaşırken ışığın parlaklaşması ve odaklanması
-    const proximityBoost = 0.7 + headT * 0.35;
-
     const grad = pCtx.createLinearGradient(tailPt.x, tailPt.y, headPt.x, headPt.y);
     grad.addColorStop(0, 'rgba(51, 78, 157, 0)');
-    grad.addColorStop(0.5, `rgba(51, 78, 157, ${0.72 * proximityBoost})`);
-    grad.addColorStop(1, `rgba(130, 180, 208, ${0.98 * proximityBoost})`);
+    grad.addColorStop(0.55, 'rgba(51, 78, 157, 0.75)');
+    grad.addColorStop(1, 'rgba(130, 180, 208, 0.95)');
 
     pCtx.beginPath();
     pCtx.moveTo(samples[startIdx].x, samples[startIdx].y);
@@ -288,10 +268,10 @@ function drawScatteredLightPulses() {
     }
 
     pCtx.strokeStyle = grad;
-    pCtx.lineWidth = pulse.width;
+    pCtx.lineWidth = beam.lineWidth;
     pCtx.lineCap = 'round';
-    pCtx.shadowColor = 'rgba(51, 78, 157, 0.95)';
-    pCtx.shadowBlur = 13;
+    pCtx.shadowColor = 'rgba(51, 78, 157, 0.85)';
+    pCtx.shadowBlur = 12;
     pCtx.stroke();
   });
 
@@ -301,16 +281,15 @@ function drawScatteredLightPulses() {
 function animatePaths() {
   pCtx.clearRect(0, 0, pWidth, pHeight);
 
-  drawBranchLines();
-  drawScatteredLightPulses();
+  drawStaticPaths();
+  drawLightBeams();
 
-  for (let i = 0; i < lightPulses.length; i++) {
-    const pulse = lightPulses[i];
-    pulse.progress += pulse.speed;
+  for (let i = 0; i < lightBeams.length; i++) {
+    const b = lightBeams[i];
+    b.progress += b.speed;
 
-    // Yol bittiğinde farklı bir bekleme aralığıyla yeniden sıraya girer (dağınık akış)
-    if (pulse.progress > 1 + pulse.length) {
-      pulse.progress = -pulse.gapDelay - ((i * 0.17) % 0.65);
+    if (b.progress > 1 + b.length) {
+      b.progress = -b.waitDelay;
     }
   }
 
@@ -321,13 +300,13 @@ window.addEventListener('resize', () => {
   fWidth = (fluidCanvas.width = heroWrapper.clientWidth);
   fHeight = (fluidCanvas.height = heroWrapper.clientHeight);
 
-  pWidth = (pathsCanvas.width = deepfakeSection.clientWidth);
-  pHeight = (pathsCanvas.height = deepfakeSection.clientHeight);
+  pWidth = (pathsCanvas.width = pathsSection.clientWidth);
+  pHeight = (pathsCanvas.height = pathsSection.clientHeight);
 
   buildBranchPaths();
 });
 
-// Sayfa yüklendikten ve fontlar yerleştikten sonra buton pozisyonunu kesinleştir
+// Sayfa düzeni oturunca yolların hedefini Try It Now butonuna tam hizala
 window.addEventListener('load', buildBranchPaths);
 buildBranchPaths();
 animatePaths();
