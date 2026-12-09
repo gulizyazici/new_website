@@ -133,8 +133,8 @@ animateFluid();
 
 
 /* =========================================================
-   2. İKİNCİ SAYFA: YUKARIDAN GELİP TRY IT NOW BUTONUNA
-      BİRLEŞEN YOLLAR VE DAĞINIK AKAN IŞIK HUZMELERİ
+   2. İKİNCİ SAYFA: ÇOK KATMANLI DALLI BUDAKLI AĞ VE
+      YOĞUN / DAĞINIK AKAN IŞIK HUZMELERİ
    ========================================================= */
 const pathsSection = document.getElementById('pathsSection');
 const pathsCanvas = document.getElementById('pathsCanvas');
@@ -144,105 +144,284 @@ const pCtx = pathsCanvas.getContext('2d');
 let pWidth = (pathsCanvas.width = pathsSection.clientWidth);
 let pHeight = (pathsCanvas.height = pathsSection.clientHeight);
 
-let branchPaths = [];
+let networkSegments = [];
+let networkNodes = [];
+let fullRoutes = [];
 let lightBeams = [];
 
-function getCubicPoint(t, p0, p1, p2, p3) {
-  const u = 1 - t;
-  const tt = t * t;
-  const uu = u * u;
-  const uuu = uu * u;
-  const ttt = tt * t;
+function sampleCubicSegment(p0, p1, p2, p3, steps) {
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const u = 1 - t;
+    const tt = t * t;
+    const uu = u * u;
+    const uuu = uu * u;
+    const ttt = tt * t;
 
+    pts.push({
+      x: uuu * p0.x + 3 * uu * t * p1.x + 3 * u * tt * p2.x + ttt * p3.x,
+      y: uuu * p0.y + 3 * uu * t * p1.y + 3 * u * tt * p2.y + ttt * p3.y
+    });
+  }
+  return pts;
+}
+
+function createBranchSegment(fromNode, toNode, curveBias = 0) {
+  const dy = toNode.y - fromNode.y;
+  const p1 = {
+    x: fromNode.x + curveBias,
+    y: fromNode.y + dy * 0.42
+  };
+  const p2 = {
+    x: toNode.x - curveBias * 0.55,
+    y: fromNode.y + dy * 0.68
+  };
   return {
-    x: uuu * p0.x + 3 * uu * t * p1.x + 3 * u * tt * p2.x + ttt * p3.x,
-    y: uuu * p0.y + 3 * uu * t * p1.y + 3 * u * tt * p2.y + ttt * p3.y
+    from: fromNode,
+    to: toNode,
+    p1,
+    p2,
+    samples: sampleCubicSegment(fromNode, p1, p2, toNode, 45)
   };
 }
 
-function buildBranchPaths() {
-  branchPaths = [];
+function buildTreeNetwork() {
+  networkSegments = [];
+  networkNodes = [];
+  fullRoutes = [];
 
-  // Hedef: Try It Now butonunun tam orta noktası
   const secRect = pathsSection.getBoundingClientRect();
   const btnRect = mergeTargetBtn.getBoundingClientRect();
 
-  const mergeX = btnRect.left - secRect.left + btnRect.width * 0.5;
-  const mergeY = btnRect.top - secRect.top + btnRect.height * 0.5;
+  // En alt hedef düğüm: Try It Now butonunun merkezi
+  const rootTarget = {
+    x: btnRect.left - secRect.left + btnRect.width * 0.5,
+    y: btnRect.top - secRect.top + btnRect.height * 0.5
+  };
 
-  // Yukarıdan çeşitli dallardan gelip Try It Now butonuna birleşen yollar
-  const branchConfigs = [
-    { startX: pWidth * 0.03, startY: -15, mid1X: pWidth * 0.14, mid1Y: mergeY * 0.28, mid2X: pWidth * 0.30, mid2Y: mergeY * 0.78 },
-    { startX: pWidth * 0.13, startY: -15, mid1X: pWidth * 0.21, mid1Y: mergeY * 0.34, mid2X: pWidth * 0.35, mid2Y: mergeY * 0.82 },
-    { startX: pWidth * 0.24, startY: -15, mid1X: pWidth * 0.29, mid1Y: mergeY * 0.38, mid2X: pWidth * 0.40, mid2Y: mergeY * 0.86 },
-    { startX: pWidth * 0.35, startY: -15, mid1X: pWidth * 0.37, mid1Y: mergeY * 0.42, mid2X: pWidth * 0.44, mid2Y: mergeY * 0.88 },
-    { startX: pWidth * 0.45, startY: -15, mid1X: pWidth * 0.46, mid1Y: mergeY * 0.45, mid2X: pWidth * 0.48, mid2Y: mergeY * 0.90 },
-    { startX: pWidth * 0.55, startY: -15, mid1X: pWidth * 0.54, mid1Y: mergeY * 0.45, mid2X: pWidth * 0.52, mid2Y: mergeY * 0.90 },
-    { startX: pWidth * 0.65, startY: -15, mid1X: pWidth * 0.63, mid1Y: mergeY * 0.42, mid2X: pWidth * 0.56, mid2Y: mergeY * 0.88 },
-    { startX: pWidth * 0.76, startY: -15, mid1X: pWidth * 0.71, mid1Y: mergeY * 0.38, mid2X: pWidth * 0.60, mid2Y: mergeY * 0.86 },
-    { startX: pWidth * 0.87, startY: -15, mid1X: pWidth * 0.79, mid1Y: mergeY * 0.34, mid2X: pWidth * 0.65, mid2Y: mergeY * 0.82 },
-    { startX: pWidth * 0.97, startY: -15, mid1X: pWidth * 0.86, mid1Y: mergeY * 0.28, mid2X: pWidth * 0.70, mid2Y: mergeY * 0.78 }
+  // KATMAN 4 (Ana Gövde Düğümleri - Butonun hemen üstünde 4 kalın ana gövde)
+  const trunkNodes = [
+    { x: pWidth * 0.30, y: rootTarget.y * 0.78 },
+    { x: pWidth * 0.43, y: rootTarget.y * 0.74 },
+    { x: pWidth * 0.57, y: rootTarget.y * 0.74 },
+    { x: pWidth * 0.70, y: rootTarget.y * 0.78 }
   ];
 
-  branchConfigs.forEach((cfg) => {
-    const p0 = { x: cfg.startX, y: cfg.startY };
-    const p1 = { x: cfg.mid1X, y: cfg.mid1Y };
-    const p2 = { x: cfg.mid2X, y: cfg.mid2Y };
-    const p3 = { x: mergeX, y: mergeY };
+  // KATMAN 3 (Alt-Orta Dallar - 8 ara düğüm)
+  const lowerMidNodes = [
+    { x: pWidth * 0.14, y: rootTarget.y * 0.56 },
+    { x: pWidth * 0.25, y: rootTarget.y * 0.60 },
+    { x: pWidth * 0.35, y: rootTarget.y * 0.54 },
+    { x: pWidth * 0.45, y: rootTarget.y * 0.58 },
+    { x: pWidth * 0.55, y: rootTarget.y * 0.58 },
+    { x: pWidth * 0.65, y: rootTarget.y * 0.54 },
+    { x: pWidth * 0.75, y: rootTarget.y * 0.60 },
+    { x: pWidth * 0.86, y: rootTarget.y * 0.56 }
+  ];
 
-    const samples = [];
-    const steps = 140;
-    for (let i = 0; i <= steps; i++) {
-      samples.push(getCubicPoint(i / steps, p0, p1, p2, p3));
-    }
+  // KATMAN 2 (Üst-Orta Kılcal Düğümler - 14 düğüm)
+  const upperMidNodes = [
+    { x: pWidth * 0.06, y: rootTarget.y * 0.32 },
+    { x: pWidth * 0.13, y: rootTarget.y * 0.36 },
+    { x: pWidth * 0.20, y: rootTarget.y * 0.30 },
+    { x: pWidth * 0.27, y: rootTarget.y * 0.38 },
+    { x: pWidth * 0.33, y: rootTarget.y * 0.31 },
+    { x: pWidth * 0.40, y: rootTarget.y * 0.36 },
+    { x: pWidth * 0.47, y: rootTarget.y * 0.33 },
+    { x: pWidth * 0.53, y: rootTarget.y * 0.33 },
+    { x: pWidth * 0.60, y: rootTarget.y * 0.36 },
+    { x: pWidth * 0.67, y: rootTarget.y * 0.31 },
+    { x: pWidth * 0.73, y: rootTarget.y * 0.38 },
+    { x: pWidth * 0.80, y: rootTarget.y * 0.30 },
+    { x: pWidth * 0.87, y: rootTarget.y * 0.36 },
+    { x: pWidth * 0.94, y: rootTarget.y * 0.32 }
+  ];
 
-    branchPaths.push({ p0, p1, p2, p3, samples });
+  // KATMAN 1 (En Üst ve Yanlardan Giren 28 İnce Uç Dal)
+  const topLeaves = [
+    { x: -12, y: rootTarget.y * 0.14, upperIdx: 0, bias: 20 },
+    { x: pWidth * 0.03, y: -12, upperIdx: 0, bias: 14 },
+    { x: pWidth * 0.08, y: -12, upperIdx: 0, bias: -12 },
+    { x: pWidth * 0.11, y: -12, upperIdx: 1, bias: 12 },
+    { x: pWidth * 0.16, y: -12, upperIdx: 1, bias: -15 },
+    { x: pWidth * 0.18, y: -12, upperIdx: 2, bias: 14 },
+    { x: pWidth * 0.23, y: -12, upperIdx: 2, bias: -14 },
+    { x: pWidth * 0.25, y: -12, upperIdx: 3, bias: 12 },
+    { x: pWidth * 0.30, y: -12, upperIdx: 3, bias: -12 },
+    { x: pWidth * 0.31, y: -12, upperIdx: 4, bias: 14 },
+    { x: pWidth * 0.36, y: -12, upperIdx: 4, bias: -14 },
+    { x: pWidth * 0.38, y: -12, upperIdx: 5, bias: 12 },
+    { x: pWidth * 0.43, y: -12, upperIdx: 5, bias: -12 },
+    { x: pWidth * 0.45, y: -12, upperIdx: 6, bias: 10 },
+    { x: pWidth * 0.49, y: -12, upperIdx: 6, bias: -10 },
+    { x: pWidth * 0.51, y: -12, upperIdx: 7, bias: 10 },
+    { x: pWidth * 0.55, y: -12, upperIdx: 7, bias: -10 },
+    { x: pWidth * 0.57, y: -12, upperIdx: 8, bias: 12 },
+    { x: pWidth * 0.62, y: -12, upperIdx: 8, bias: -12 },
+    { x: pWidth * 0.64, y: -12, upperIdx: 9, bias: 14 },
+    { x: pWidth * 0.69, y: -12, upperIdx: 9, bias: -14 },
+    { x: pWidth * 0.70, y: -12, upperIdx: 10, bias: 12 },
+    { x: pWidth * 0.75, y: -12, upperIdx: 10, bias: -12 },
+    { x: pWidth * 0.77, y: -12, upperIdx: 11, bias: 14 },
+    { x: pWidth * 0.82, y: -12, upperIdx: 11, bias: -14 },
+    { x: pWidth * 0.84, y: -12, upperIdx: 12, bias: 15 },
+    { x: pWidth * 0.89, y: -12, upperIdx: 12, bias: -12 },
+    { x: pWidth * 0.92, y: -12, upperIdx: 13, bias: 12 },
+    { x: pWidth * 0.97, y: -12, upperIdx: 13, bias: -14 },
+    { x: pWidth + 12, y: rootTarget.y * 0.14, upperIdx: 13, bias: -20 }
+  ];
+
+  // Katman 2 -> Katman 3 çapraz ağ bağlantıları
+  const upperToLowerMap = [
+    [0],
+    [0, 1],
+    [1],
+    [1, 2],
+    [2],
+    [2, 3],
+    [3, 4],
+    [3, 4],
+    [4, 5],
+    [5],
+    [5, 6],
+    [6],
+    [6, 7],
+    [7]
+  ];
+
+  // Katman 3 -> Katman 4 (Ana gövdeler) çapraz ağ bağlantıları
+  const lowerToTrunkMap = [
+    [0],
+    [0, 1],
+    [0, 1],
+    [1, 2],
+    [1, 2],
+    [2, 3],
+    [2, 3],
+    [3]
+  ];
+
+  // 1) Ana gövde segmentleri (Trunk -> Try It Now)
+  const trunkSegments = trunkNodes.map((tNode, idx) => {
+    const bias = idx === 0 ? 32 : idx === 3 ? -32 : idx === 1 ? 12 : -12;
+    const seg = createBranchSegment(tNode, rootTarget, bias);
+    seg.weight = 1.65;
+    networkSegments.push(seg);
+    return seg;
   });
 
-  // Işık huzmeleri: Hepsi aynı anda değil, farklı başlangıç konumlarında, hızlarda ve uzunluklarda dağınık akar
-  lightBeams = [];
-  const staggeredOffsets = [0.08, 0.63, 0.29, 0.84, 0.17, 0.72, 0.41, 0.93, 0.52, 0.12, 0.79, 0.36];
-
-  staggeredOffsets.forEach((startProgress, idx) => {
-    const pathIndex = idx % branchPaths.length;
-    lightBeams.push({
-      pathIndex,
-      progress: startProgress,
-      speed: 0.0018 + ((idx * 7) % 9) * 0.00038,
-      length: 0.10 + ((idx * 5) % 6) * 0.025,
-      lineWidth: idx % 2 === 0 ? 2.2 : 1.7,
-      waitDelay: ((idx * 19) % 45) * 0.01 // Yeniden başlamadan önce farklı bekleme payı
+  // 2) Alt-orta -> Ana gövde segmentleri
+  const lowerToTrunkSegs = {};
+  lowerToTrunkMap.forEach((trunks, lIdx) => {
+    trunks.forEach((tIdx) => {
+      const key = `${lIdx}-${tIdx}`;
+      const bias = (trunkNodes[tIdx].x - lowerMidNodes[lIdx].x) * 0.22;
+      const seg = createBranchSegment(lowerMidNodes[lIdx], trunkNodes[tIdx], bias);
+      seg.weight = 1.3;
+      networkSegments.push(seg);
+      lowerToTrunkSegs[key] = seg;
     });
   });
+
+  // 3) Üst-orta -> Alt-orta segmentleri
+  const upperToLowerSegs = {};
+  upperToLowerMap.forEach((lowers, uIdx) => {
+    lowers.forEach((lIdx) => {
+      const key = `${uIdx}-${lIdx}`;
+      const bias = (lowerMidNodes[lIdx].x - upperMidNodes[uIdx].x) * 0.25;
+      const seg = createBranchSegment(upperMidNodes[uIdx], lowerMidNodes[lIdx], bias);
+      seg.weight = 1.05;
+      networkSegments.push(seg);
+      upperToLowerSegs[key] = seg;
+    });
+  });
+
+  // 4) En üst kılcal uç dallar + tüm 4 katmanlı tam rotaların birleştirilmesi
+  topLeaves.forEach((leaf) => {
+    const uIdx = leaf.upperIdx;
+    const leafSeg = createBranchSegment({ x: leaf.x, y: leaf.y }, upperMidNodes[uIdx], leaf.bias);
+    leafSeg.weight = 0.8;
+    networkSegments.push(leafSeg);
+
+    upperToLowerMap[uIdx].forEach((lIdx) => {
+      const u2lSeg = upperToLowerSegs[`${uIdx}-${lIdx}`];
+      lowerToTrunkMap[lIdx].forEach((tIdx) => {
+        const l2tSeg = lowerToTrunkSegs[`${lIdx}-${tIdx}`];
+        const t2rSeg = trunkSegments[tIdx];
+
+        const combinedSamples = [
+          ...leafSeg.samples,
+          ...u2lSeg.samples.slice(1),
+          ...l2tSeg.samples.slice(1),
+          ...t2rSeg.samples.slice(1)
+        ];
+
+        fullRoutes.push(combinedSamples);
+      });
+    });
+  });
+
+  // Düğüm noktalarını kaydet
+  networkNodes = [
+    ...upperMidNodes.map((n) => ({ ...n, radius: 1.8 })),
+    ...lowerMidNodes.map((n) => ({ ...n, radius: 2.3 })),
+    ...trunkNodes.map((n) => ({ ...n, radius: 2.8 }))
+  ];
+
+  // Işık huzmelerini çoğalt (34 bağımsız, dağınık akan ışık huzmesi)
+  lightBeams = [];
+  const totalBeams = 34;
+  for (let i = 0; i < totalBeams; i++) {
+    const routeIndex = (i * 7 + Math.floor(i / 3)) % fullRoutes.length;
+    lightBeams.push({
+      routeIndex,
+      progress: ((i * 0.29) % 1) - ((i % 5) * 0.14),
+      speed: 0.0016 + ((i * 11) % 9) * 0.00034,
+      length: 0.075 + ((i * 5) % 6) * 0.018,
+      lineWidth: i % 3 === 0 ? 2.2 : 1.6,
+      waitDelay: ((i * 13) % 42) * 0.01
+    });
+  }
 }
 
-function drawStaticPaths() {
+function drawTreeBranches() {
   pCtx.save();
-  branchPaths.forEach((pathObj) => {
+
+  // Dalları çiz
+  networkSegments.forEach((seg) => {
     pCtx.beginPath();
-    pCtx.moveTo(pathObj.p0.x, pathObj.p0.y);
-    pCtx.bezierCurveTo(
-      pathObj.p1.x, pathObj.p1.y,
-      pathObj.p2.x, pathObj.p2.y,
-      pathObj.p3.x, pathObj.p3.y
-    );
-    pCtx.strokeStyle = 'rgba(51, 78, 157, 0.22)';
-    pCtx.lineWidth = 1.1;
+    pCtx.moveTo(seg.from.x, seg.from.y);
+    pCtx.bezierCurveTo(seg.p1.x, seg.p1.y, seg.p2.x, seg.p2.y, seg.to.x, seg.to.y);
+    pCtx.strokeStyle = 'rgba(51, 78, 157, 0.28)';
+    pCtx.lineWidth = seg.weight;
     pCtx.stroke();
   });
+
+  // Düğüm noktalarını çiz
+  networkNodes.forEach((node) => {
+    pCtx.beginPath();
+    pCtx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+    pCtx.fillStyle = 'rgba(130, 180, 208, 0.45)';
+    pCtx.fill();
+
+    pCtx.beginPath();
+    pCtx.arc(node.x, node.y, node.radius * 2.5, 0, Math.PI * 2);
+    pCtx.fillStyle = 'rgba(51, 78, 157, 0.16)';
+    pCtx.fill();
+  });
+
   pCtx.restore();
 }
 
-function drawLightBeams() {
+function drawNetworkBeams() {
   pCtx.save();
   pCtx.globalCompositeOperation = 'screen';
 
   lightBeams.forEach((beam) => {
-    // Bekleme aralığındaysa henüz çizme (dağınık ritim için)
     if (beam.progress < 0) return;
 
-    const pathObj = branchPaths[beam.pathIndex];
-    const samples = pathObj.samples;
+    const samples = fullRoutes[beam.routeIndex];
     const total = samples.length - 1;
 
     const headT = Math.min(1, beam.progress);
@@ -258,8 +437,8 @@ function drawLightBeams() {
 
     const grad = pCtx.createLinearGradient(tailPt.x, tailPt.y, headPt.x, headPt.y);
     grad.addColorStop(0, 'rgba(51, 78, 157, 0)');
-    grad.addColorStop(0.55, 'rgba(51, 78, 157, 0.75)');
-    grad.addColorStop(1, 'rgba(130, 180, 208, 0.95)');
+    grad.addColorStop(0.55, 'rgba(51, 78, 157, 0.82)');
+    grad.addColorStop(1, 'rgba(160, 205, 235, 0.98)');
 
     pCtx.beginPath();
     pCtx.moveTo(samples[startIdx].x, samples[startIdx].y);
@@ -270,7 +449,7 @@ function drawLightBeams() {
     pCtx.strokeStyle = grad;
     pCtx.lineWidth = beam.lineWidth;
     pCtx.lineCap = 'round';
-    pCtx.shadowColor = 'rgba(51, 78, 157, 0.85)';
+    pCtx.shadowColor = 'rgba(51, 78, 157, 0.95)';
     pCtx.shadowBlur = 12;
     pCtx.stroke();
   });
@@ -281,8 +460,8 @@ function drawLightBeams() {
 function animatePaths() {
   pCtx.clearRect(0, 0, pWidth, pHeight);
 
-  drawStaticPaths();
-  drawLightBeams();
+  drawTreeBranches();
+  drawNetworkBeams();
 
   for (let i = 0; i < lightBeams.length; i++) {
     const b = lightBeams[i];
@@ -303,10 +482,9 @@ window.addEventListener('resize', () => {
   pWidth = (pathsCanvas.width = pathsSection.clientWidth);
   pHeight = (pathsCanvas.height = pathsSection.clientHeight);
 
-  buildBranchPaths();
+  buildTreeNetwork();
 });
 
-// Sayfa düzeni oturunca yolların hedefini Try It Now butonuna tam hizala
-window.addEventListener('load', buildBranchPaths);
-buildBranchPaths();
+window.addEventListener('load', buildTreeNetwork);
+buildTreeNetwork();
 animatePaths();
